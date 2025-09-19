@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static int size;
+    static int[,] board;
+    static Random rnd = new Random();
+
+    static void Main()
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        Console.WriteLine("Гра 2048 — консольна версія");
+
+        while (true)
+        {
+            Console.Write("Введіть розмір поля (наприклад, 4): ");
+            string? line = Console.ReadLine();
+            if (int.TryParse(line, out size) && size >= 2 && size <= 10)
+                break;
+            Console.WriteLine("Невірне число. Введіть ціле від 2 до 10.");
+        }
+
+        board = new int[size, size];
+
+        AddRandomTile();
+        AddRandomTile();
+
+        while (true)
+        {
+            DrawBoard();
+
+            if (IsWin())
+            {
+                Console.WriteLine("Ви виграли! Є плитка 2048. Натисніть будь-яку клавішу щоб вийти.");
+                Console.ReadKey(true);
+                break;
+            }
+
+            if (!CanMove())
+            {
+                Console.WriteLine("Гру програно — доступних ходів немає. Натисніть будь-яку клавішу щоб вийти.");
+                Console.ReadKey(true);
+                break;
+            }
+
+            ConsoleKeyInfo key = Console.ReadKey(true);
+            bool moved = false;
+
+            if (key.Key == ConsoleKey.LeftArrow || key.Key == ConsoleKey.A)
+                moved = MoveLeft();
+            else if (key.Key == ConsoleKey.RightArrow || key.Key == ConsoleKey.D)
+                moved = MoveRight();
+            else if (key.Key == ConsoleKey.UpArrow || key.Key == ConsoleKey.W)
+                moved = MoveUp();
+            else if (key.Key == ConsoleKey.DownArrow || key.Key == ConsoleKey.S)
+                moved = MoveDown();
+            else if (key.Key == ConsoleKey.Escape)
+            {
+                Console.WriteLine("Вихід...");
+                break;
+            }
+
+            if (moved)
+            {
+                AddRandomTile();
+            }
+        }
+    }
+
+    static void DrawBoard()
+    {
+        Console.Clear();
+        Console.WriteLine("Керування: стрілки або WASD. Esc — вийти.");
+        Console.WriteLine();
+
+        int width = 6;
+        string lineSep = new string('-', (width + 1) * size + 1);
+        Console.WriteLine(lineSep);
+        for (int r = 0; r < size; r++)
+        {
+            Console.Write("|");
+            for (int c = 0; c < size; c++)
+            {
+                string s = board[r, c] == 0 ? "" : board[r, c].ToString();
+                Console.Write(s.PadLeft(width));
+                Console.Write("|");
+            }
+            Console.WriteLine();
+            Console.WriteLine(lineSep);
+        }
+        Console.WriteLine();
+    }
+
+    static void AddRandomTile()
+    {
+        List<(int, int)> empties = new List<(int, int)>();
+        for (int r = 0; r < size; r++)
+            for (int c = 0; c < size; c++)
+                if (board[r, c] == 0) empties.Add((r, c));
+
+        if (empties.Count == 0) return;
+
+        var (rr, cc) = empties[rnd.Next(empties.Count)];
+        board[rr, cc] = rnd.Next(10) == 0 ? 4 : 2;
+    }
+
+    static bool IsWin()
+    {
+        for (int r = 0; r < size; r++)
+            for (int c = 0; c < size; c++)
+                if (board[r, c] == 2048) return true;
+        return false;
+    }
+
+    static bool CanMove()
+    {
+        for (int r = 0; r < size; r++)
+            for (int c = 0; c < size; c++)
+                if (board[r, c] == 0) return true;
+
+        for (int r = 0; r < size; r++)
+            for (int c = 0; c < size - 1; c++)
+                if (board[r, c] == board[r, c + 1]) return true;
+
+        for (int c = 0; c < size; c++)
+            for (int r = 0; r < size - 1; r++)
+                if (board[r, c] == board[r + 1, c]) return true;
+
+        return false;
+    }
+
+    static bool MoveLeft()
+    {
+        bool moved = false;
+        for (int r = 0; r < size; r++)
+        {
+            List<int> row = new List<int>();
+            for (int c = 0; c < size; c++) if (board[r, c] != 0) row.Add(board[r, c]);
+
+            for (int i = 0; i < row.Count - 1; i++)
+            {
+                if (row[i] == row[i + 1])
+                {
+                    row[i] *= 2;
+                    row[i + 1] = 0;
+                    i++;
+                }
+            }
+
+            List<int> newRow = new List<int>();
+            foreach (int v in row) if (v != 0) newRow.Add(v);
+
+            while (newRow.Count < size) newRow.Add(0);
+
+            for (int c = 0; c < size; c++)
+            {
+                if (board[r, c] != newRow[c]) moved = true;
+                board[r, c] = newRow[c];
+            }
+        }
+        return moved;
+    }
+
+    static bool MoveRight()
+    {
+        bool moved = false;
+        for (int r = 0; r < size; r++)
+        {
+            List<int> row = new List<int>();
+            for (int c = size - 1; c >= 0; c--) if (board[r, c] != 0) row.Add(board[r, c]);
+
+            for (int i = 0; i < row.Count - 1; i++)
+            {
+                if (row[i] == row[i + 1])
+                {
+                    row[i] *= 2;
+                    row[i + 1] = 0;
+                    i++;
+                }
+            }
+
+            List<int> newRow = new List<int>();
+            foreach (int v in row) if (v != 0) newRow.Add(v);
+            while (newRow.Count < size) newRow.Add(0);
+
+            for (int c = size - 1, i = 0; c >= 0; c--, i++)
+            {
+                if (board[r, c] != newRow[i]) moved = true;
+                board[r, c] = newRow[i];
+            }
+        }
+        return moved;
+    }
+
+    static bool MoveUp()
+    {
+        bool moved = false;
+        for (int c = 0; c < size; c++)
+        {
+            List<int> col = new List<int>();
+            for (int r = 0; r < size; r++) if (board[r, c] != 0) col.Add(board[r, c]);
+
+            for (int i = 0; i < col.Count - 1; i++)
+            {
+                if (col[i] == col[i + 1])
+                {
+                    col[i] *= 2;
+                    col[i + 1] = 0;
+                    i++;
+                }
+            }
+
+            List<int> newCol = new List<int>();
+            foreach (int v in col) if (v != 0) newCol.Add(v);
+            while (newCol.Count < size) newCol.Add(0);
+
+            for (int r = 0; r < size; r++)
+            {
+                if (board[r, c] != newCol[r]) moved = true;
+                board[r, c] = newCol[r];
+            }
+        }
+        return moved;
+    }
+
+    static bool MoveDown()
+    {
+        bool moved = false;
+        for (int c = 0; c < size; c++)
+        {
+            List<int> col = new List<int>();
+            for (int r = size - 1; r >= 0; r--) if (board[r, c] != 0) col.Add(board[r, c]);
+
+            for (int i = 0; i < col.Count - 1; i++)
+            {
+                if (col[i] == col[i + 1])
+                {
+                    col[i] *= 2;
+                    col[i + 1] = 0;
+                    i++;
+                }
+            }
+
+            List<int> newCol = new List<int>();
+            foreach (int v in col) if (v != 0) newCol.Add(v);
+            while (newCol.Count < size) newCol.Add(0);
+
+            for (int r = size - 1, i = 0; r >= 0; r--, i++)
+            {
+                if (board[r, c] != newCol[i]) moved = true;
+                board[r, c] = newCol[i];
+            }
+        }
+        return moved;
+    }
+}
